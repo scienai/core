@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"reflect"
 	"strings"
 	"time"
 
@@ -36,6 +37,7 @@ type Mathpad struct {
 	toolbar  *Frame
 	sentsfrm *MathpadFrame
 	inter    *interp.Interpreter
+	EvalLine func(line string) any
 }
 
 var _ = types.AddType(&types.Type{Name: "cogentcore.org/core/core.Mathpad", IDName: "Mathpad", Doc: "Mathpad divide widgets into logical groups and give users the ability\nto math execute.", Embeds: []types.Field{{Name: "MathpadFrame"}}, Fields: []types.Field{{Name: "Type", Doc: "Type is the styling type of the tabs. If it is changed after\nthe tabs are first configured, Update needs to be called on\nthe tabs."}, {Name: "toolbar"}, {Name: "sentsfrm"}}})
@@ -64,35 +66,68 @@ func (mp *Mathpad) Init() {
 			runallbtn := NewButton(w).SetText("Run all")
 			runallbtn.OnClick(func(e events.Event) {
 				code := mp.sentsfrm.Text()
-				val, err := mp.inter.Eval(code)
-				if err != nil {
-					panic(err)
-				}
+				//us scienai
+				//use scienai
+				val := mp.EvalLine(code)
+				//use yaegi
+				//val, err := mp.inter.Eval(code)
+				//if err != nil {
+				//	panic(err)
+				//}
+				fmt.P("mathpad run all val", val)
 				lastrow := mp.sentsfrm.Children[len(mp.sentsfrm.Children)-1].(*MathpadRow)
 				if lastrow.inrow {
-					NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, fmt.Sprintf("%v", val), false)
+					switch va := val.(type) {
+					case *image.RGBA:
+						NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, []any{va}, false)
+					default:
+						NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, []any{fmt.Sprintf("%v", va)}, false)
+					}
 					mp.sentsfrm.Update()
 				} else {
-					lastrow.Children[1].(*MathpadTextField).SetText(fmt.Sprintf("%v", val))
+					switch va := val.(type) {
+					case *image.RGBA:
+						lastrow.Children[1] = NewImage(lastrow).SetImage(va)
+					default:
+						lastrow.Children[1].(*MathpadTextField).SetText(fmt.Sprintf("%v", val))
+					}
 				}
 			})
 			runlinebtn := NewButton(w).SetText("Run line")
 			runlinebtn.OnClick(func(e events.Event) {
-				val, err := mp.inter.Eval(mp.sentsfrm.focusChild.(*MathpadTextField).Text())
-				if err != nil {
-					panic(err)
-				}
+				//use scienai
+				val := mp.EvalLine(mp.sentsfrm.focusChild.(*MathpadTextField).Text())
+				//use yaegi
+				//val, err := mp.inter.Eval(mp.sentsfrm.focusChild.(*MathpadTextField).Text())
+				//if err != nil {
+				//	panic(err)
+				//}
 				for childi, child := range mp.sentsfrm.Children {
 					if child == mp.sentsfrm.focusRow {
 						if childi+1 < len(mp.sentsfrm.Children) {
 							if mp.sentsfrm.Children[childi+1].(*MathpadRow).inrow {
-								NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, fmt.Sprintf("%v", val), false)
+								switch va := val.(type) {
+								case *image.RGBA:
+									NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, []any{va}, false)
+								default:
+									NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, []any{fmt.Sprintf("%v", va)}, false)
+								}
 								mp.sentsfrm.Update()
 							} else {
-								mp.sentsfrm.Children[childi+1].(*MathpadRow).Children[1].(*MathpadTextField).SetText(fmt.Sprintf("%v", val))
+								switch va := val.(type) {
+								case *image.RGBA:
+									mp.sentsfrm.Children[childi+1] = NewImage(mp.sentsfrm).SetImage(va)
+								default:
+									mp.sentsfrm.Children[childi+1].(*MathpadRow).Children[1].(*MathpadTextField).SetText(fmt.Sprintf("%v", val))
+								}
 							}
 						} else {
-							NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, fmt.Sprintf("%v", val), false)
+							switch va := val.(type) {
+							case *image.RGBA:
+								NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, []any{va}, false)
+							default:
+								NewMathpadRow(mp.sentsfrm, mp.sentsfrm.focusRow, []any{fmt.Sprintf("%v", va)}, false)
+							}
 							mp.sentsfrm.Update()
 						}
 					}
@@ -104,9 +139,13 @@ func (mp *Mathpad) Init() {
 		tree.AddAt(p, "Mathpadframe", func(w *MathpadFrame) {
 			mp.sentsfrm = w
 			w.parent = mp
-			NewMathpadRow(w, nil, "", true)
+			NewMathpadRow(w, nil, []any{""}, true)
 		})
 	})
+}
+
+func (mp *Mathpad) OnEvalLine(EvalLine func(e string) any) {
+	mp.EvalLine = EvalLine
 }
 
 type MathpadFrame struct {
@@ -516,11 +555,11 @@ func (mpfr *MathpadFrame) Init() {
 						}
 					}
 				}
-				newRow, newRowChild := NewMathpadRow(mpfr, after, newlinetext, true)
+				newRow := NewMathpadRow(mpfr, after, []any{newlinetext}, true)
 				mpfr.focusRow = newRow
-				mpfr.focusChild = newRowChild
-				newRowChild.(*MathpadTextField).cursorPos = 0
-				newRowChild.(*MathpadTextField).startCursor()
+				mpfr.focusChild = newRow.Children[0]
+				newRow.Children[0].(*MathpadTextField).cursorPos = 0
+				newRow.Children[0].(*MathpadTextField).startCursor()
 				mpfr.scrollToWidget(newRow)
 				mpfr.Update()
 				mpfr.SetFocus()
@@ -544,21 +583,40 @@ func (mpfr *MathpadFrame) Init() {
 			//e.SetHandled()
 		case keymap.Accept: // ctrl+enter
 			e.SetHandled()
-			val, err := mpfr.parent.inter.Eval(mpfr.focusChild.(*MathpadTextField).Text())
-			if err != nil {
-				panic(err)
-			}
+			//use scienai
+			val := mpfr.parent.EvalLine(mpfr.focusChild.(*MathpadTextField).Text())
+			//use yaegi
+			//val, err := mpfr.parent.inter.Eval(mpfr.focusChild.(*MathpadTextField).Text())
+			//if err != nil {
+			//	panic(err)
+			//}
 			for childi, child := range mpfr.Children {
 				if child == mpfr.focusRow {
 					if childi+1 < len(mpfr.Children) {
 						if mpfr.Children[childi+1].(*MathpadRow).inrow {
-							NewMathpadRow(mpfr, mpfr.focusRow, fmt.Sprintf("%v", val), false)
+							switch va := val.(type) {
+							case *image.RGBA:
+								NewMathpadRow(mpfr, mpfr.focusRow, []any{va}, false)
+							default:
+								NewMathpadRow(mpfr, mpfr.focusRow, []any{fmt.Sprintf("%v", va)}, false)
+							}
 							mpfr.Update()
 						} else {
-							mpfr.Children[childi+1].(*MathpadRow).Children[1].(*MathpadTextField).SetText(fmt.Sprintf("%v", val))
+							switch va := val.(type) {
+							case *image.RGBA:
+								mpfr.Children[childi+1] = NewImage(mpfr).SetImage(va)
+							default:
+								mpfr.Children[childi+1].(*MathpadRow).Children[1].(*MathpadTextField).SetText(fmt.Sprintf("%v", val))
+							}
 						}
 					} else {
-						NewMathpadRow(mpfr, mpfr.focusRow, fmt.Sprintf("%v", val), false)
+						fmt.P("val", reflect.TypeOf(val).String(), val)
+						switch va := val.(type) {
+						case *image.RGBA:
+							NewMathpadRow(mpfr, mpfr.focusRow, []any{va}, false)
+						default:
+							NewMathpadRow(mpfr, mpfr.focusRow, []any{fmt.Sprintf("%v", va)}, false)
+						}
 						mpfr.Update()
 					}
 				}
@@ -809,10 +867,10 @@ func (mpfr *MathpadFrame) Init() {
 					lastmod := pastelines[len(pastelines)-1]
 					pastelines[len(pastelines)-1] = pastelines[len(pastelines)-1] + string(endnosel)
 					for i := 1; i < len(pastelines); i += 1 {
-						_, wid := NewMathpadRow(mpfr, after, pastelines[i], true)
+						newRow := NewMathpadRow(mpfr, after, []any{pastelines[i]}, true)
 						if i+1 == len(pastelines) {
-							wid.(*MathpadTextField).cursorPos = len([]rune(lastmod))
-							wid.(*MathpadTextField).startCursor()
+							newRow.Children[0].(*MathpadTextField).cursorPos = len([]rune(lastmod))
+							newRow.Children[0].(*MathpadTextField).startCursor()
 						}
 					}
 				}
@@ -842,12 +900,12 @@ func (mpfr *MathpadFrame) Init() {
 						lastmod := pastelines[len(pastelines)-1]
 						pastelines[len(pastelines)-1] = pastelines[len(pastelines)-1] + suftext
 						for i := 1; i < len(pastelines); i += 1 {
-							row, wid := NewMathpadRow(mpfr, after, pastelines[i], true)
+							newrow := NewMathpadRow(mpfr, after, []any{pastelines[i]}, true)
 							if i+1 == len(pastelines) {
-								wid.(*MathpadTextField).cursorPos = len([]rune(lastmod))
-								wid.(*MathpadTextField).startCursor()
+								newrow.Children[0].(*MathpadTextField).cursorPos = len([]rune(lastmod))
+								newrow.Children[0].(*MathpadTextField).startCursor()
 							}
-							after = row
+							after = newrow
 						}
 						wid.SetText(pastelines[0])
 						mpfr.Update()
@@ -1007,7 +1065,7 @@ type MathpadRow struct {
 
 var _ = types.AddType(&types.Type{Name: "cogentcore.org/core/core.MathpadRow", IDName: "mathpadrow", Doc: "Mathpad divide widgets into logical groups and give users the ability\nto math execute.", Embeds: []types.Field{{Name: "MathpadFrame"}}, Fields: []types.Field{{Name: "Type", Doc: "Type is the styling type of the tabs. If it is changed after\nthe tabs are first configured, Update needs to be called on\nthe tabs."}}})
 
-func NewMathpadRow(parent, after tree.Node, text string, inrow bool) (row *MathpadRow, rowchild Widget) {
+func NewMathpadRow(parent, after tree.Node, rowitems []any, inrow bool) (row *MathpadRow) {
 	if after == nil {
 		row = tree.New[MathpadRow](parent)
 	} else {
@@ -1019,11 +1077,21 @@ func NewMathpadRow(parent, after tree.Node, text string, inrow bool) (row *Mathp
 	} else {
 		NewText(row).SetText("out:")
 	}
-	inedit := NewMathpadTextField(row).SetText(text)
-	inedit.Styler(func(s *styles.Style) {
-		s.Grow.Set(1, 0)
-		s.Max.X.Ch(-1)
-	})
+	for _, item := range rowitems {
+		fmt.P("item", item)
+		switch itv := item.(type) {
+		case *image.RGBA:
+			NewImage(row).SetImage(itv)
+		case string:
+			inedit := NewMathpadTextField(row).SetText(itv)
+			inedit.Styler(func(s *styles.Style) {
+				s.Grow.Set(1, 0)
+				s.Max.X.Ch(-1)
+			})
+		default:
+			panic("not support row item type:" + reflect.TypeOf(item).String())
+		}
+	}
 	// inedit.OnKeyChord(func(e events.Event) {
 	// 	kf := keymap.Of(e.KeyChord())
 	// 	fmt.Println("inedit.OnKeyChord", kf)
@@ -1073,9 +1141,10 @@ func NewMathpadRow(parent, after tree.Node, text string, inrow bool) (row *Mathp
 	// 		e.ClearHandled()
 	// 	}
 	// })
-	inedit.cursorPos = 0
-	inedit.SetFocus()
-	return row, inedit
+
+	//inedit.cursorPos = 0
+	//inedit.SetFocus()
+	return row
 }
 
 func (mpr *MathpadRow) Init() {

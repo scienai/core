@@ -108,7 +108,7 @@ type Build struct { //types:add
 	IOSVersion string `default:"13.0"`
 
 	// the minimum supported Android SDK (uses-sdk/android:minSdkVersion in AndroidManifest.xml)
-	AndroidMinSDK int `default:"23" min:"23"`
+	AndroidMinSDK int `default:"24" min:"24"`
 
 	// the target Android SDK version (uses-sdk/android:targetSdkVersion in AndroidManifest.xml)
 	AndroidTargetSDK int `default:"29"`

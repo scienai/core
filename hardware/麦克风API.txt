@@ -1,0 +1,5 @@
+mic.PCMNames()
+rl:=mic.GetPCM(id|name)
+
+适用于:android windows linux ios
+

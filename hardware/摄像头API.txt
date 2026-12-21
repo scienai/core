@@ -1,0 +1,8 @@
+camera.Names()
+pic:=camera.GetPicture(id|name)
+depthpic:=camera.GetDepthPicture(id|name)
+result:=camera.Focus(id|name,x,y)
+ok:=camera.TurnFlashLight(id|name,on|off)
+eye_two_pic:=camera.GetEyePicture(eye_name)
+
+适用于:android windows linux ios

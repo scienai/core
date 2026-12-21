@@ -1,0 +1,6 @@
+SB_ROBOT_DEVICE.GetNames()
+recv:=USB_ROBOT_DEVICE.Query(send)
+
+
+适用于:android windows linux ios
+

@@ -42,7 +42,7 @@ type SettingsData struct {
 	// Liberation Sans, Nimbus Sans L, Roboto.
 	// This can be a list of comma-separated names, tried in order.
 	// "sans-serif" will be added automatically as a final backup.
-	SansSerif FontName `default:"Noto Sans"`
+	SansSerif FontName `default:"Unifont"`
 
 	// Serif is a small line or stroke attached to the end of a larger stroke
 	// in a letter. In serif fonts, glyphs have finishing strokes, flared or
@@ -59,7 +59,7 @@ type SettingsData struct {
 	// automatically as a final backup.
 	// This can be a list of comma-separated names, tried in order.
 	// "monospace" will be added automatically as a final backup.
-	Monospace FontName `default:"Roboto Mono"`
+	Monospace FontName `default:"Unifont"`
 
 	// Cursive glyphs generally have either joining strokes or other cursive
 	// characteristics beyond those of italic typefaces. The glyphs are partially
@@ -100,8 +100,8 @@ type SettingsData struct {
 
 func (rts *SettingsData) Defaults() {
 	rts.Language = language.DefaultLanguage()
-	rts.SansSerif = "Noto Sans"
-	rts.Monospace = "Roboto Mono"
+	rts.SansSerif = "Unifont"
+	rts.Monospace = "Unifont"
 }
 
 // AddFamily adds a family specifier to the given font string,

@@ -8,5 +8,5 @@ package fonts
 
 import "embed"
 
-//go:embed noto/*.ttf robotomono/*.ttf
+//go:embed noto/*.ttf robotomono/*.ttf unifont/*.ttf
 var Default embed.FS

@@ -1,0 +1,6 @@
+speaker.Names()
+rl:=speaker.Play(id|name, pcm_data)
+
+
+适用于:android windows linux ios
+
